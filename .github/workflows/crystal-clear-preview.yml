@@ -1,9 +1,9 @@
-name: Glass TV ASYNAN Control Center V2.2 HOME
+name: Glass TV ASYNAN Control Center V2.2.1 HOME
 
 on:
   push:
     branches:
-      - asynan-v22-sound-power-development
+      - asynan-v221-appearance-power-fix
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-preview:
-    name: Compile & validate ASYNAN Control Center V2.2 standalone HOME
+    name: Compile & validate ASYNAN Control Center V2.2.1 standalone HOME
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,19 +37,19 @@ jobs:
           apk=launcher/app/build/outputs/apk/release/app-release.apk
           test -s "$apk"
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" > /tmp/crystal-badging.txt
-          grep -F "package: name='com.gathin.tvhome.asynanv22' versionCode='46' versionName='3.2.0-asynan-v22'" /tmp/crystal-badging.txt
+          grep -F "package: name='com.gathin.tvhome.asynanv221' versionCode='47' versionName='3.2.1-asynan-v221'" /tmp/crystal-badging.txt
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump xmltree "$apk" AndroidManifest.xml > /tmp/magnetic-b-home-manifest.txt
           grep -F 'android.intent.category.HOME' /tmp/magnetic-b-home-manifest.txt
           grep -F 'android.intent.category.DEFAULT' /tmp/magnetic-b-home-manifest.txt
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$apk"
-          cp "$apk" GlassTV_ASYNAN_Control_Center_V22_HOME.apk
-          sha256sum GlassTV_ASYNAN_Control_Center_V22_HOME.apk > GlassTV_ASYNAN_V22_HOME_sha256.txt
+          cp "$apk" GlassTV_ASYNAN_Control_Center_V221_HOME.apk
+          sha256sum GlassTV_ASYNAN_Control_Center_V221_HOME.apk > GlassTV_ASYNAN_V221_HOME_sha256.txt
       - name: Upload separate APK for manual TV testing
         uses: actions/upload-artifact@v4
         with:
-          name: GlassTV-ASYNAN-V22-HOME
+          name: GlassTV-ASYNAN-V221-HOME
           path: |
-            GlassTV_ASYNAN_Control_Center_V22_HOME.apk
-            GlassTV_ASYNAN_V22_HOME_sha256.txt
+            GlassTV_ASYNAN_Control_Center_V221_HOME.apk
+            GlassTV_ASYNAN_V221_HOME_sha256.txt
           retention-days: 30
           if-no-files-found: error

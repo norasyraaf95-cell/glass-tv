@@ -75,9 +75,39 @@ final class CrystalAppearance {
 
     static CrystalAppearance load(Context c) {
         String s = c.getSharedPreferences(STORE, Context.MODE_PRIVATE).getString("appearance", null);
-        if (s == null) return new CrystalAppearance();
-        try { return fromJson(new JSONObject(s)); }
-        catch (Exception ex) { return new CrystalAppearance(); }
+        if (s != null) {
+            try { return fromJson(new JSONObject(s)); }
+            catch (Exception ignored) {}
+        }
+        // On first start after Bugjaeger migration, use the copied external theme.
+        // Never replace valid saved settings automatically on subsequent starts.
+        try {
+            CrystalAppearance migrated = readLocalBackup(c);
+            c.getSharedPreferences(STORE, Context.MODE_PRIVATE).edit()
+                    .putString("appearance", migrated.toJson().toString()).apply();
+            return migrated;
+        } catch (Exception ex) { return new CrystalAppearance(); }
+    }
+
+    static CrystalAppearance readLocalBackup(Context c) throws Exception {
+        File dir = c.getExternalFilesDir(null);
+        if (dir == null) throw new java.io.IOException("No storage");
+        File file = new File(dir, "appearance.json");
+        if (!file.isFile() || file.length() <= 0 || file.length() > 65536)
+            throw new java.io.IOException("No valid appearance.json");
+        try (FileInputStream in = new FileInputStream(file);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n, total = 0;
+            while ((n = in.read(buf)) != -1) {
+                total += n;
+                if (total > 65536) throw new java.io.IOException("Theme too large");
+                out.write(buf, 0, n);
+            }
+            JSONObject data = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+            if (data.optInt("schema", 0) != 1) throw new java.io.IOException("Unsupported theme");
+            return fromJson(data);
+        }
     }
 
     static CrystalAppearance fromJson(JSONObject j) {

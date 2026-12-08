@@ -11,12 +11,24 @@ class CrystalClearV2Contracts(unittest.TestCase):
     def test_separate_preview_not_home(self):
         build = (ROOT / "launcher/app/build.gradle").read_text()
         manifest = (SRC / "AndroidManifest.xml").read_text()
-        self.assertIn("applicationIdSuffix '.asynanv22'", build)
-        self.assertIn("versionCode 46", build)
+        self.assertIn("applicationIdSuffix '.asynanv221'", build)
+        self.assertIn("versionCode 47", build)
         self.assertIn('android.intent.category.HOME', manifest)
         self.assertIn('android.intent.category.LEANBACK_LAUNCHER', manifest)
         self.assertIn('android.intent.category.LEANBACK_LAUNCHER', manifest)
         self.assertIn('android.intent.category.LEANBACK_LAUNCHER', manifest)
+
+    def test_v221_local_appearance_and_distinct_power_actions(self):
+        state = (JAVA / "CrystalAppearance.java").read_text()
+        center = (JAVA / "CrystalControlCenter.java").read_text()
+        main = (JAVA / "MainActivity.java").read_text()
+        self.assertIn('CrystalAppearance migrated = readLocalBackup(c);',state)
+        self.assertIn('new File(dir, "appearance.json")',state)
+        self.assertIn('Restore Existing Appearance',center)
+        self.assertIn('showPowerConfirmation(anchor,false)',main)
+        self.assertIn('showPowerConfirmation(anchor,true)',main)
+        self.assertIn('if(restart) addInputRow',main)
+        self.assertNotIn('requestSystemPower("Shut down")',main)
 
     def test_weather_updates_but_never_toggles_cloud_video(self):
         main = (JAVA / "MainActivity.java").read_text()

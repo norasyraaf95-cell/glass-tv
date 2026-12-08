@@ -2007,16 +2007,52 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (openMenu != null) return;
         FrameLayout panel=(FrameLayout)getLayoutInflater().inflate(R.layout.popup_inputs,root,false);
         LinearLayout rows=panel.findViewById(R.id.rows);
-        Runnable close=()->closeMenu(false);
-        addInputRow(rows,close,R.drawable.ic_asynan_power,"Shut Down…",-1,()->requestSystemPower("Shut down"));
-        addInputRow(rows,close,R.drawable.ic_asynan_restart,"Restart…",-1,()->requestSystemPower("Restart"));
+        // These actions deliberately do not claim privileges the app does not have.
+        Runnable noClose=()->{};
+        addInputRow(rows,noClose,R.drawable.ic_asynan_power,"Shut Down…",-1,()->showPowerConfirmation(anchor,false));
+        addInputRow(rows,noClose,R.drawable.ic_asynan_restart,"Restart…",-1,()->showPowerConfirmation(anchor,true));
         showMenu(panel,rows,anchor,(int)(190*density),false);
     }
-    private void requestSystemPower(String requested) {
-        if (PowerMenuService.showPowerDialog()) {
-            Toast.makeText(this,"Choose "+requested+" in the system menu",Toast.LENGTH_SHORT).show();
-        } else {
-            Toast.makeText(this,"Enable Asynan Power Menu in Accessibility. If unsupported, use your remote.",Toast.LENGTH_LONG).show();
+
+    private void replacePowerPanel() {
+        View previous=openMenu;
+        if(previous==null)return;
+        openMenu=null;
+        menuAnchor=null;
+        previous.animate().cancel();
+        glider.removeCompanion(previous);
+        root.removeView(previous);
+    }
+
+    private void showPowerConfirmation(View anchor,boolean restart) {
+        replacePowerPanel();
+        FrameLayout panel=(FrameLayout)getLayoutInflater().inflate(R.layout.popup_inputs,root,false);
+        LinearLayout rows=panel.findViewById(R.id.rows);
+        TextView title=new TextView(this);
+        title.setText(restart?"Restart device?":"Shut Down");
+        title.setTextSize(16);
+        title.setTextColor(Color.WHITE);
+        title.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+        title.setPadding((int)(12*density),(int)(8*density),(int)(12*density),(int)(4*density));
+        rows.addView(title,new LinearLayout.LayoutParams(-1,-2));
+        TextView detail=new TextView(this);
+        detail.setText(restart
+                ?"Continue to Android's Restart confirmation. Save your work first."
+                :"Full shutdown is unavailable to this launcher on the current firmware. Use the remote for standby.");
+        detail.setTextSize(12);
+        detail.setTextColor(0xFFE6F1F8);
+        detail.setPadding((int)(12*density),0,(int)(12*density),(int)(8*density));
+        rows.addView(detail,new LinearLayout.LayoutParams(-1,-2));
+        addSeparator(rows);
+        // Cancel is focused first; no accidental reboot on opening.
+        addInputRow(rows,()->closeMenu(true),R.drawable.ic_asynan_power,restart?"Cancel":"Back",-1,()->{});
+        if(restart) addInputRow(rows,()->closeMenu(true),R.drawable.ic_asynan_restart,"Continue",-1,this::requestSystemRestart);
+        showMenu(panel,rows,anchor,(int)(228*density),false);
+    }
+
+    private void requestSystemRestart() {
+        if (!PowerMenuService.showPowerDialog()) {
+            Toast.makeText(this,"Enable Asynan Power Menu in Accessibility. If unsupported, use the remote.",Toast.LENGTH_LONG).show();
             try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
             catch(RuntimeException ignored) {}
         }

@@ -312,6 +312,16 @@ final class CrystalControlCenter {
         content.addView(button("Export Theme Backup · JSON",()->{
             host.exportTheme(draft.copy());
         }));
+        content.addView(button("Restore Existing Appearance",()->{
+            try {
+                draft=CrystalAppearance.readLocalBackup(activity);
+                change();rebuild();
+                Toast.makeText(activity,"Appearance restored. Select Save Theme to keep it.",Toast.LENGTH_LONG).show();
+            } catch(Exception ex) {
+                Toast.makeText(activity,"No valid appearance.json in launcher files",Toast.LENGTH_LONG).show();
+            }
+        }));
+        description("Restore directly from appearance.json in this launcher's files. No file picker needed.");
         content.addView(button("Import Theme from TV / USB",host::chooseTheme));
     }
     private void preset(String id) { draft=CrystalAppearance.preset(id);change();rebuild(); }
