@@ -54,7 +54,7 @@ final class CrystalControlCenter {
     private final int textDim = 0xFFC2E4EF;
     private static final String[] SECTIONS = {
             "Appearance", "Widgets", "Dock Glass", "Glass Material", "Ambient Glow",
-            "Magnetic Spotlight", "Movement", "Adaptive Glass", "Wallpaper", "Themes"
+            "Magnetic Spotlight", "Movement", "Adaptive Glass", "Wallpaper", "Themes", "Sound Studio"
     };
     private static final int[] COLORS = {
             0xFFB7F8FF, 0xFF81B7FF, 0xFF84E3B9, 0xFFBAACFF,
@@ -175,6 +175,7 @@ final class CrystalControlCenter {
             case "Adaptive Glass": adaptive(); break;
             case "Wallpaper": wallpaper(); break;
             case "Themes": themes(); break;
+            case "Sound Studio": content.addView(new SoundStudio(activity),new LinearLayout.LayoutParams(-1,-2)); break;
         }
     }
 

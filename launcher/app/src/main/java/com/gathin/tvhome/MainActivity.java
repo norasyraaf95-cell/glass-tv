@@ -421,7 +421,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         // The grid only shows the shape on the tray.
         glider.addCompanion(grid, tray.area);
-        for (int id : new int[]{R.id.btnInputs, R.id.btnWifi, R.id.btnSettings}) {
+        for (int id : new int[]{R.id.btnInputs, R.id.btnPower, R.id.btnWifi, R.id.btnSettings}) {
             View pill = findViewById(id);
             pill.setBackgroundColor(Color.TRANSPARENT); // Reference has simple top icons, no glass rings.
             glider.addCompanion(pill);
@@ -496,6 +496,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         btnInputs = findViewById(R.id.btnInputs);
         View btnSettings = findViewById(R.id.btnSettings);
+        View btnPower = findViewById(R.id.btnPower);
+        btnPower.setOnClickListener(v -> showAsynanPowerMenu(v));
         btnInputs.setOnClickListener(v -> showInputs());
         btnWifi.setOnClickListener(v -> openNetworkPill());
         btnWifi.setOnLongClickListener(v -> {
@@ -522,13 +524,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
                 // The left end is Inputs, or Wi-Fi on a box without inputs, or Settings when both are gone.
                 return v.getId() == R.id.btnInputs
-                        || (v.getId() == R.id.btnWifi && btnInputs.getVisibility() != View.VISIBLE)
+                        || (v.getId() == R.id.btnPower && btnInputs.getVisibility() != View.VISIBLE)
                         || (v.getId() == R.id.btnSettings && btnInputs.getVisibility() != View.VISIBLE
                             && btnWifi.getVisibility() != View.VISIBLE);
             }
             return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == R.id.btnSettings;
         };
         btnInputs.setOnKeyListener(pillKeys);
+        btnPower.setOnKeyListener(pillKeys);
         btnWifi.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
 
@@ -759,6 +762,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onResume() {
         super.onResume();
+        SoundStudio.restore(this);
         if (crystalTray != null) crystalTray.setForeground(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(packageReceiver, packageFilter, Context.RECEIVER_NOT_EXPORTED);
@@ -1311,7 +1315,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private boolean isTopPill(View v) {
         int id = v.getId();
-        return id == R.id.btnInputs || id == R.id.btnWifi || id == R.id.btnSettings;
+        return id == R.id.btnInputs || id == R.id.btnPower || id == R.id.btnWifi || id == R.id.btnSettings;
     }
 
     /** Sends the focus shape onto a pill: from a tile it glides up and narrows into the pill. */
@@ -1999,6 +2003,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * it. Here Home's own focus shape glides from the pill to the first row, the way it glides into
      * the dock's tray, and the menu's glass paints it over itself.
      */
+    private void showAsynanPowerMenu(View anchor) {
+        if (openMenu != null) return;
+        FrameLayout panel=(FrameLayout)getLayoutInflater().inflate(R.layout.popup_inputs,root,false);
+        LinearLayout rows=panel.findViewById(R.id.rows);
+        Runnable close=()->closeMenu(false);
+        addInputRow(rows,close,R.drawable.ic_asynan_power,"Shut Down…",-1,()->requestSystemPower("Shut down"));
+        addInputRow(rows,close,R.drawable.ic_asynan_restart,"Restart…",-1,()->requestSystemPower("Restart"));
+        showMenu(panel,rows,anchor,(int)(190*density),false);
+    }
+    private void requestSystemPower(String requested) {
+        if (PowerMenuService.showPowerDialog()) {
+            Toast.makeText(this,"Choose "+requested+" in the system menu",Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this,"Enable Asynan Power Menu in Accessibility. If unsupported, use your remote.",Toast.LENGTH_LONG).show();
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            catch(RuntimeException ignored) {}
+        }
+    }
+
     private void showInputs() {
         if (openMenu != null) return;
         View anchor = btnInputs;
