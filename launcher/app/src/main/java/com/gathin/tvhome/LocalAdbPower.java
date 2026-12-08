@@ -81,7 +81,7 @@ final class LocalAdbPower {
                 if(p.cmd!=AUTH || p.a0!=1 || p.data.length!=20 || offered)
                     throw new IOException("Unexpected ADB authentication response");
                 if(!signed){
-                    Signature sign=Signature.getInstance("NONEwithRSA","AndroidKeyStore");
+                    Signature sign=Signature.getInstance("NONEwithRSA");
                     sign.initSign(key);
                     sign.update(SHA1_DER);
                     sign.update(p.data);
