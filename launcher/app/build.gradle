@@ -10,14 +10,14 @@ android {
         applicationId 'com.gathin.tvhome'
         minSdk 26
         targetSdk 34
-        versionCode 48
-        versionName '3.2.2-asynan-v222'
+        versionCode 49
+        versionName '3.2.3-asynan-v223'
     }
 
     buildTypes {
         release {
             // Isolated Control Center preview. Never overwrites current HOME or other apps.
-            applicationIdSuffix '.asynanv222'
+            applicationIdSuffix '.asynanv223'
             // R8 strips and optimises the code (AndroidX included): smaller APK, faster start on a slow TV CPU.
             minifyEnabled true
             shrinkResources true

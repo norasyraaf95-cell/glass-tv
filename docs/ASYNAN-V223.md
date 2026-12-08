@@ -1,0 +1,2 @@
+# V22.3 API 29 hotfix
+Replaces API-31-only BigInteger.intValueExact with explicit positive exponent/range validation and API-1 intValue. Handles runtime linkage failures without terminating the launcher. No changes to authorization, allowed commands, appearance or Sound Studio. Separate package because runner signing keys may differ. First-time ADB authorization required again. Device runtime and shutdown remain unverified until tested by owner.

@@ -39,6 +39,10 @@ final class LocalAdbPower {
         Thread worker=new Thread(()->{
             try { run(restart,status); }
             catch(SocketTimeoutException e) { status.show("ADB authorization or response timed out. Try again."); }
+            catch(LinkageError e) {
+                android.util.Log.e("Asynan.Power","Android runtime compatibility error",e);
+                status.show("Local power incompatible with this Android runtime.");
+            }
             catch(Exception e) {
                 android.util.Log.w("Asynan.Power","Local power request failed",e);
                 status.show("Local power unavailable. Check ADB debugging and authorization.");
@@ -140,7 +144,11 @@ final class LocalAdbPower {
         b.putInt(n.mod(word).modInverse(word).negate().mod(word).intValue());
         putWords(b,n);
         putWords(b,r.multiply(r).mod(n));
-        b.putInt(key.getPublicExponent().intValueExact());
+        // BigInteger.intValueExact is Android API 31, not supported on API 29.
+        BigInteger exponent=key.getPublicExponent();
+        if(exponent.signum()<=0 || exponent.bitLength()>31)
+            throw new IllegalArgumentException("Unsupported RSA exponent");
+        b.putInt(exponent.intValue());
         return b.array();
     }
 
