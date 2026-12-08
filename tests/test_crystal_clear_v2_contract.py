@@ -11,8 +11,8 @@ class CrystalClearV2Contracts(unittest.TestCase):
     def test_separate_preview_not_home(self):
         build = (ROOT / "launcher/app/build.gradle").read_text()
         manifest = (SRC / "AndroidManifest.xml").read_text()
-        self.assertIn("applicationIdSuffix '.asynanv221'", build)
-        self.assertIn("versionCode 47", build)
+        self.assertIn("applicationIdSuffix '.asynanv222'", build)
+        self.assertIn("versionCode 48", build)
         self.assertIn('android.intent.category.HOME', manifest)
         self.assertIn('android.intent.category.LEANBACK_LAUNCHER', manifest)
         self.assertIn('android.intent.category.LEANBACK_LAUNCHER', manifest)
@@ -27,7 +27,14 @@ class CrystalClearV2Contracts(unittest.TestCase):
         self.assertIn('Restore Existing Appearance',center)
         self.assertIn('showPowerConfirmation(anchor,false)',main)
         self.assertIn('showPowerConfirmation(anchor,true)',main)
-        self.assertIn('if(restart) addInputRow',main)
+        self.assertIn('"Confirm",-1,()->requestDirectPower(restart)',main)
+        self.assertNotIn('PowerMenuService.showPowerDialog()',main)
+        power = (JAVA / "LocalAdbPower.java").read_text()
+        self.assertIn('new InetSocketAddress("127.0.0.1",5555)',power)
+        self.assertIn('restart?"shell:reboot":"shell:reboot -p"',power)
+        self.assertIn('AndroidKeyStore',power)
+        self.assertIn('initial approval is never a delayed reboot',power)
+        self.assertIn('if(!signed)throw new IOException',power)
         self.assertNotIn('requestSystemPower("Shut down")',main)
 
     def test_weather_updates_but_never_toggles_cloud_video(self):

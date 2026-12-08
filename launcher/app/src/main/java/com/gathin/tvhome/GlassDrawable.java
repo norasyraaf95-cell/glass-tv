@@ -18,6 +18,7 @@ import androidx.annotation.NonNull;
 final class GlassDrawable extends Drawable {
 
     private static final int VEIL_ALPHA = 0x14;
+    private int veilAlpha = VEIL_ALPHA;
     private final View owner;
     private final float radius;
     private final Backdrop.Fill fill = new Backdrop.Fill();
@@ -54,6 +55,11 @@ final class GlassDrawable extends Drawable {
         rim = new GlassRim(1.5f * density, 0xD9FFFFFF, 0x1AFFFFFF, reach);
     }
 
+    void useDarkPowerVeil() {
+        veilAlpha = 0xD9;
+        veil.setColor(0xD916293D);
+    }
+
     @Override
     public void draw(@NonNull Canvas canvas) {
         rect.set(getBounds());
@@ -69,7 +75,7 @@ final class GlassDrawable extends Drawable {
         float glass = (1f - covered) * fade;
         if (glass > 0f) {
             fill.draw(canvas, owner, rect, radius, glass);
-            veil.setAlpha(Math.round(VEIL_ALPHA * glass));
+            veil.setAlpha(Math.round(veilAlpha * glass));
             canvas.drawRoundRect(rect, radius, radius, veil);
             if (paintsShape && highlight != null && highlight.isShowing()) {
                 owner.getLocationInWindow(at);

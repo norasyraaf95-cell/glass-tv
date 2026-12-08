@@ -2007,7 +2007,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (openMenu != null) return;
         FrameLayout panel=(FrameLayout)getLayoutInflater().inflate(R.layout.popup_inputs,root,false);
         LinearLayout rows=panel.findViewById(R.id.rows);
-        // These actions deliberately do not claim privileges the app does not have.
+        // Power operations require explicit confirmation and an authenticated loopback connection.
         Runnable noClose=()->{};
         addInputRow(rows,noClose,R.drawable.ic_asynan_power,"Shut Down…",-1,()->showPowerConfirmation(anchor,false));
         addInputRow(rows,noClose,R.drawable.ic_asynan_restart,"Restart…",-1,()->showPowerConfirmation(anchor,true));
@@ -2029,7 +2029,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         FrameLayout panel=(FrameLayout)getLayoutInflater().inflate(R.layout.popup_inputs,root,false);
         LinearLayout rows=panel.findViewById(R.id.rows);
         TextView title=new TextView(this);
-        title.setText(restart?"Restart device?":"Shut Down");
+        title.setText(restart?"Restart device?":"Shut down device?");
         title.setTextSize(16);
         title.setTextColor(Color.WHITE);
         title.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
@@ -2037,24 +2037,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         rows.addView(title,new LinearLayout.LayoutParams(-1,-2));
         TextView detail=new TextView(this);
         detail.setText(restart
-                ?"Continue to Android's Restart confirmation. Save your work first."
-                :"Full shutdown is unavailable to this launcher on the current firmware. Use the remote for standby.");
+                ?"Your TV Stick will restart."
+                :"Your TV Stick will power off.");
         detail.setTextSize(12);
         detail.setTextColor(0xFFE6F1F8);
         detail.setPadding((int)(12*density),0,(int)(12*density),(int)(8*density));
         rows.addView(detail,new LinearLayout.LayoutParams(-1,-2));
         addSeparator(rows);
         // Cancel is focused first; no accidental reboot on opening.
-        addInputRow(rows,()->closeMenu(true),R.drawable.ic_asynan_power,restart?"Cancel":"Back",-1,()->{});
-        if(restart) addInputRow(rows,()->closeMenu(true),R.drawable.ic_asynan_restart,"Continue",-1,this::requestSystemRestart);
-        showMenu(panel,rows,anchor,(int)(228*density),false);
+        addInputRow(rows,()->closeMenu(true),R.drawable.ic_asynan_power,"Cancel",-1,()->{});
+        addInputRow(rows,()->closeMenu(true),restart?R.drawable.ic_asynan_restart:R.drawable.ic_asynan_power,
+                "Confirm",-1,()->requestDirectPower(restart));
+        showMenu(panel,rows,anchor,(int)(210*density),false);
     }
 
-    private void requestSystemRestart() {
-        if (!PowerMenuService.showPowerDialog()) {
-            Toast.makeText(this,"Enable Asynan Power Menu in Accessibility. If unsupported, use the remote.",Toast.LENGTH_LONG).show();
-            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            catch(RuntimeException ignored) {}
+    private void requestDirectPower(boolean restart) {
+        if (!LocalAdbPower.begin(restart, message -> runOnUiThread(() -> {
+            if(!isDestroyed() && !isFinishing())
+                Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+        }))) {
+            Toast.makeText(this,"Power request already in progress",Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2147,13 +2149,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void showMenu(FrameLayout panel, LinearLayout rows, View anchor, int width, boolean above) {
         GlassDrawable glass = new GlassDrawable(panel, 20 * density, density, glider, 0.5f, true);
+        boolean powerMenu = anchor == btnPower;
+        if (powerMenu) glass.useDarkPowerVeil();
         panel.setBackground(glass);
         Backdrop.watch(panel);
         glider.addCompanion(panel);
         anchor.getLocationInWindow(menuAt);
         root.getLocationInWindow(menuGliderAt);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = Math.max(0, Math.min(menuAt[0] - menuGliderAt[0], root.getWidth() - width));
+        int rightInset = powerMenu ? (int)(10*density) : 0;
+        lp.leftMargin = Math.max(0, Math.min(menuAt[0] - menuGliderAt[0], root.getWidth() - width - rightInset));
         int gap = (int) (10 * density);
         if (above) {
             panel.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
