@@ -2149,7 +2149,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void showMenu(FrameLayout panel, LinearLayout rows, View anchor, int width, boolean above) {
         GlassDrawable glass = new GlassDrawable(panel, 20 * density, density, glider, 0.5f, true);
-        boolean powerMenu = anchor == btnPower;
+        boolean powerMenu = anchor.getId() == R.id.btnPower;
         if (powerMenu) glass.useDarkPowerVeil();
         panel.setBackground(glass);
         Backdrop.watch(panel);
